@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>星凛大学R</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;background:#f4f6fb;color:#222;height:100vh;display:flex;flex-direction:column;font-size:14px}
+header{padding:9px 14px;background:#2d3a5c;color:#fff;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:15px;margin:0;margin-right:auto}
+button{cursor:pointer;border:1px solid #bbb;background:#fff;border-radius:6px;padding:3px 9px;font-size:12px}
+button.primary{background:#3b6fd8;color:#fff;border-color:#3b6fd8;padding:8px 16px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+select,input,textarea{font:inherit;font-size:12px;border:1px solid #ccd;border-radius:5px;padding:4px;max-width:100%}
+.layout{display:grid;grid-template-columns:250px 1fr 320px;flex:1;min-height:0}
+aside,.side{background:#fff;padding:10px;overflow:auto;font-size:12px}
+aside{border-right:1px solid #e3e6ee}
+.side{border-left:1px solid #e3e6ee}
+h2{font-size:13px;margin:10px 0 4px}
+main{display:flex;flex-direction:column;min-height:0}
+#log{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:80%;padding:9px 12px;border-radius:10px;white-space:pre-wrap;line-height:1.7;background:#fff;border:1px solid #e3e6ee}
+.msg.user{align-self:flex-end;background:#e8f0ff}
+.turn{display:flex;flex-direction:column;gap:4px}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:#555}
+.imgs{display:flex;gap:8px;flex-wrap:wrap;max-width:80%}
+.fig{margin:0;width:325px;font-size:11px;color:#555}
+.fig img{width:325px;border-radius:6px;display:block}
+.ph{display:inline-block;border:1px dashed #aab;border-radius:6px;padding:6px 8px;font-size:11px;color:#667}
+.muted{color:#777;font-size:11px}
+.tag{display:inline-block;background:#eef2f8;border-radius:10px;padding:1px 7px;margin:2px;font-size:11px;color:#355}
+#composer{display:flex;gap:8px;padding:10px;border-top:1px solid #e3e6ee;background:#fff;position:sticky;bottom:0;z-index:5}
+#composer .primary{min-width:76px}
+#apiTest{width:100%;margin:4px 0}
+#apiStatus{font-size:11px;line-height:1.5;margin:3px 0 8px;overflow-wrap:anywhere}
+@media(max-width:900px){
+  body{height:auto;min-height:100vh}
+  .layout{grid-template-columns:1fr;display:flex;flex-direction:column}
+  aside,.side{border:0;border-bottom:1px solid #e3e6ee;max-height:none}
+  main{min-height:55vh}
+  #log{min-height:35vh}
+  .side{order:3}
+  aside{order:1}
+  main{order:2}
+}
+#input{flex:1;height:58px;font-size:14px;padding:8px}
+.slot{border:1px solid #e3e6ee;border-radius:6px;padding:6px;margin-bottom:6px;font-size:11px;line-height:1.5}
+.row{display:flex;justify-content:space-between;gap:6px;padding:3px 0;border-bottom:1px solid #f2f4f8}
+.name{cursor:pointer;color:#2d4fa8;text-decoration:underline}
+.box{width:100%;margin-bottom:4px}
+.libitem{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:2px 0;border-bottom:1px solid #f0f2f6}
+.thumb{width:40px;height:40px;object-fit:cover;border-radius:4px}
+.prof{background:#fafbff;border:1px solid #e3e6ee;border-radius:8px;padding:8px;line-height:1.6;font-size:12px;margin-top:6px}
+.prof dt{font-weight:bold;color:#2d3a5c;margin-top:4px}
+.prof dd{margin:0 0 2px 0}
+/* ---------- ダークテーマ ---------- */
+body{background:#000;color:#fff}
+aside,.side{background:#111;color:#fff}
+aside{border-right-color:#333}
+.side{border-left-color:#333}
+h2{color:#fff}
+#log{background:#000}
+.msg{background:#1b1b1b;color:#fff;border-color:#444}
+.msg.user{background:#17243b;color:#fff}
+.tools{color:#ddd}
+.fig{color:#ddd}
+.ph{color:#ddd;border-color:#666}
+.muted{color:#bbb}
+.tag{background:#292929;color:#fff}
+#composer{background:#111;border-top-color:#333}
+select,input,textarea{background:#222;color:#fff;border-color:#555}
+select option{background:#222;color:#fff}
+button{background:#292929;color:#fff;border-color:#666}
+button:hover{background:#3a3a3a}
+button.primary{background:#315fbd;color:#fff;border-color:#315fbd}
+.row,.libitem{border-bottom-color:#333}
+.slot{border-color:#444;background:#191919;color:#fff}
+.name{color:#9bbcff}
+.prof{background:#191919;border-color:#444;color:#fff}
+.prof dt{color:#d5dfff}
+#apiStatus{color:#bbb}
+#urakaOv{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:center;justify-content:center}
+#urakaBox{background:#fff;width:min(560px,94vw);max-height:88vh;border-radius:12px;display:flex;flex-direction:column;overflow:hidden}
+#urakaBox .hd{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #e3e6ee;font-weight:bold}
+#urakaBox .bd{overflow-y:auto;padding:8px 12px}
+.post{border-bottom:1px solid #eceff5;padding:10px 2px;line-height:1.7}
+.post .who{font-size:12px;color:#555}.post .who b{color:#222;font-size:13px}
+.post .tx{white-space:pre-wrap;margin:4px 0;font-size:14px}
+.post .ft{font-size:11px;color:#888}
+
+/* ---------- スマホ用チャットアプリ風UI ---------- */
+#btnMenu,#btnSet,#drawerBg{display:none}
+@keyframes typingBlink{0%,100%{opacity:.3}50%{opacity:1}}
+@media(max-width:900px){
+  html,body{height:100%;overflow:hidden}
+  body{height:100dvh;min-height:0;font-size:15px}
+  header{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;gap:6px;padding:8px 10px;padding-top:calc(8px + env(safe-area-inset-top,0px));position:relative;z-index:20;-webkit-overflow-scrolling:touch}
+  header h1{display:none}
+  header button{flex:none;padding:6px 10px;font-size:13px;border-radius:14px}
+  header select{flex:1 1 auto;min-width:120px;padding:6px;font-size:14px}
+  #btnMenu,#btnSet{display:inline-block;font-size:16px}
+  #btnMenu{order:-2}
+  #btnSet{order:-1}
+  .layout{display:block;flex:1;min-height:0;position:relative}
+  main{height:100%;min-height:0}
+  #log{min-height:0;padding:10px 10px 6px;gap:14px;-webkit-overflow-scrolling:touch}
+  .msg{max-width:90%;border-radius:18px;border-top-left-radius:6px;padding:10px 14px;font-size:15px;line-height:1.7}
+  .msg.user{border-top-left-radius:18px;border-bottom-right-radius:6px;background:#2f5fd0;border-color:#2f5fd0}
+  .imgs{max-width:100%}
+  .fig{width:min(400px,100%)}
+  .fig img{width:100%}
+  .tools{flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding-bottom:2px}
+  .tools button{flex:none;font-size:11px;padding:4px 10px;border-radius:12px}
+  #composer{align-items:flex-end;gap:8px;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  #input{height:auto;min-height:44px;max-height:140px;padding:10px 14px;border-radius:22px;font-size:16px;line-height:1.4;resize:none}
+  #composer .primary{min-width:0;width:44px;height:44px;padding:0;border-radius:50%;font-size:0;flex:none}
+  #composer .primary::after{content:"➤";font-size:18px}
+  select,input,textarea{font-size:16px}
+  aside,.side{position:fixed;top:0;bottom:0;width:min(88vw,380px);max-height:none;z-index:50;overflow:auto;border:0;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));transition:transform .25s ease}
+  aside{left:0;transform:translateX(-105%)}
+  .side{right:0;transform:translateX(105%)}
+  body.drawer-left aside,body.drawer-right .side{transform:none}
+  #drawerBg{display:block;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s}
+  body.drawer-left #drawerBg,body.drawer-right #drawerBg{opacity:1;pointer-events:auto}
+  button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  #log{overscroll-behavior:contain}
+  .turn{gap:6px}
+  .msg{align-self:flex-start}
+  .msg.typing{color:#bbb;letter-spacing:4px;animation:typingBlink 1.2s infinite}
+  .tools{padding-left:4px}
+  .tools button{background:transparent;color:#aaa;border-color:#444}
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="btnMenu" aria-label="メニュー">☰</button>
+  <h1>星凛大学R</h1>
+  <select id="roomSel"></select>
+  <button id="btnNew">新しい部屋</button>
+  <button id="btnDeleteRoom">部屋を削除</button>
+  <button id="btnExport">書き出し</button>
+  <button id="btnBackup">全データ保存</button>
+  <button id="btnRestore">復元</button>
+  <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+  <button id="btnSet" aria-label="設定">⚙</button>
+</header>
+<div id="drawerBg"></div>
+<div class="layout">
+  <aside>
+    <h2>登場人物（全員成人）</h2>
+    <div id="cast"></div>
+    <div id="profile"></div>
+    <h2>関係する男性キャラ</h2>
+    <div id="males" class="muted"></div>
+    <h2>要約記録（5ターンごと・上限なし）</h2>
+    <div id="slots"></div>
+  </aside>
+  <main>
+    <div id="log"></div>
+    <div id="composer">
+      <textarea id="input" placeholder="「」で台詞、（）で行動を書けます。Ctrl+Enterで送信"></textarea>
+      <button class="primary" id="send">送信</button>
+    </div>
+  </main>
+  <section class="side">
+    <h2>プレイヤープロフィール</h2>
+    <input id="playerName" class="box" placeholder="プレイヤー名">
+    <input id="playerAffiliation" class="box" placeholder="所属（職業・学部など）">
+    <button id="saveProfile" class="box">プロフィールを反映</button>
+    <h2>現在の状態</h2>
+    <div id="status"></div>
+    <h2>ユーザーノート</h2>
+    <textarea id="note" class="box" rows="3" placeholder="毎ターン送られる内容"></textarea>
+    <h2>生成の接続先</h2>
+    <select id="provider" class="box">
+      <option value="gemini" selected>Google Gemini API（gemini-3.5-flash）</option>
+      <option value="demo">デモ（固定文・通信なし）</option>
+      <option value="openai">その他のOpenAI互換API（自分のキー）</option>
+    </select>
+    <input id="baseUrl" class="box" value="https://generativelanguage.googleapis.com/v1beta/openai" placeholder="APIのベースURL">
+    <input id="model" class="box" value="gemini-3.5-flash" placeholder="モデル名">
+    <input id="apiKey" class="box" type="password" value="" placeholder="Gemini APIキー（この端末にだけ保存）">
+    <p class="muted">①APIキーを入力 → ②接続テスト → ③中央下の入力欄からメッセージを送信。APIキーは一度入力すると、この端末のブラウザにだけ保存されます。</p>
+    <button id="apiTest" class="box">API接続テスト</button>
+    <div id="apiStatus" class="muted" role="status">未接続：APIキーを入力して接続テストを押してください。</div>
+    <h2>挿絵の登録（自分の画像だけ）</h2>
+    <select id="imgKey" class="box"></select>
+    <input id="imgFile" class="box" type="file" accept="image/*">
+    <button id="btnImg" class="box">この番号に登録</button>
+    <div id="coverage" class="muted"></div>
+    <div id="imgList"></div>
+    <h2>挿絵の番号表（自作）</h2>
+    <div id="sceneTable" class="muted"></div>
+    <p class="muted">この画面はこの端末の中だけで動きます。StoryEngineには接続しません。</p>
+  </section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const SLOT_EVERY=5,RAW_TAIL=5,MAX_REROLL=10,MAX_IMG=3;
+const WARM=/ありがとう|嬉しい|助か|素敵|好き|すごい/;
+const COLD=/無視|ひどい|嫌い|うるさい/;
+const PLACE='キャンパスラウンジ';
+const CORE='【世界観】架空の星凛大学（東京都世田谷区）。主人公は「あなた」。登場人物は全員20歳以上の成人。2026年3月末が舞台。関係は会話を重ねて少しずつ変わり、決まった攻略ルートはない。';
+const BASE=new Date(2026,3,10,12,0);
+
+// ---------- 登場人物（体格・経験情報を含む設定資料） ----------
+const CAST=[
+ {id:'A',name:'金原ハルナ',kana:'かねはらはるな',age:23,role:'経営学科4年／学生会長',height:164,weight:53,cup:'F',sizes:'B91 / W58 / H89',sexual:'経験人数：1人（現在の恋人・柏木ハルト）。性的特徴：主導権を握りたがる強気な態度とは裏腹に、強い快楽や強引なアプローチを受けると一気に乱れて崩れるギャップがある。親密な場面では声や息遣いを抑えられなくなるタイプ。',
+  look:'赤髪のアホ毛付きウェーブロングツインテール。赤色の鋭い猫目。白のクロップドトップス、アイボリーのカーディガン、デニムパンツ、シンプルなネックレス。華やかで自信に満ちた凛々しい美人。',
+  likes:'ドライブ、食べ歩き、ボクシング、旅行、ステーキ、辛いタッカルビ、とんかつ、クリームパスタ、ティラミス',
+  dislikes:'侮られること、理不尽な妥協、自分の弱みを見せること',
+  skills:'ボクシング、リーダーシップ、素早い事務処理',hobbies:'ショッピング、ドライブ',
+  personality:'自信家でプライドが高く、勝気で直情型。感情を隠すのが苦手で怒りっぽい一面もあるが、責任感と面倒見が良い。親しい相手には小言を言いつつ甲斐甲斐しく世話を焼く。初対面や公の場では整った敬語。口調はテンポが速く堂々としたタメ口。',
+  rel:'柏木ハルトと交際1年の学内公認カップル。',
+  bg:'自立心が強く、周囲を引っ張るリーダーとして頼られてきた。学生会長の重責を背負いながら、誰にでも正面から向き合う。',
+  lines:['資料はもう直しておいたから、確認して。','今日は遅刻しないでよね、まったく。','ほら、付き合いなさい。ステーキ行くわよ。'],
+  warm:['……別に、悪い気はしないけど。','そういうとこ、嫌いじゃないわ。'],
+  cold:['は？ 侮らないでくれる？']},
+ {id:'B',name:'結城シオン',kana:'ゆうきしおん',age:22,role:'情報工学科3年',height:155,weight:44,cup:'B',sizes:'B79 / W55 / H81',sexual:'経験人数：0人（性的経験なし）。性的特徴：知識はあるが未経験。直接的な愛撫や不意の刺激に弱く、冷静さを保とうとしながらも身体の反応に戸惑いやすい。',
+  look:'青黒色のアホ毛付きボブヘア。深い青色のジト目・垂れ目。オーバーサイズのグレーパーカー、黒のドルフィンショーツ、黒のヘッドセット。物静かで脱力感のあるインドア派。',
+  likes:'プログラミング、インディーゲーム、ローグライク、音楽鑑賞、散歩、アイスアメリカーノ、ラーメン、コンビニ飯、チョコレート、ポテトフライ',
+  dislikes:'面倒なこと、過度な人混み、集中を邪魔されること',
+  skills:'コーディング、ゲーム攻略',hobbies:'電子機器いじり、ゲーム',
+  personality:'物静かで落ち着き、感情の起伏が少ないマイペース。頭の回転が速く合理的。親しい相手にはドライなからかいを交えた簡潔なタメ口。初対面には控えめで淡々とした敬語。',
+  rel:'水城ミナトとは同じ学科の親しいゲーム友達。恋愛経験はなく、ミナトの好意を気の置けない友情と受け止めている。',
+  bg:'幼い頃からPCや電子工作に親しみ、自分の世界を大切にして育つ。曖昧な好意には疎いが、直球のアプローチには動揺を見せる。',
+  lines:['その設計、データの持ち方が甘いよ。','アイスアメリカーノ、もう一杯いる？','ここのWi-Fi、また落ちた。'],
+  warm:['ふーん、悪くないじゃん。','そういうの、ちょっと嬉しい。'],
+  cold:['面倒だから、あとにして。']},
+ {id:'C',name:'瀬川ユズキ',kana:'せがわゆずき',age:22,role:'日本文学科3年',height:162,weight:50,cup:'D',sizes:'B86 / W57 / H87',sexual:'経験人数：0人（性的経験なし）。性的特徴：おっとりとした外見に反して、奥底に強い独占欲と被支配欲を秘めている。言葉責めや耳元での囁き、密着した親密な状況に弱い。',
+  look:'ミルクブラウンのウェーブロング。オリーブブラウンの柔らかな垂れ目。パステルカラーのブラウス、フレアロングスカート、カーディガン。温和で物腰柔らかな文学少女風。',
+  likes:'読書、紅茶、美術館巡り、和菓子、静かなカフェ',
+  dislikes:'荒っぽい言動、争い事、騒音',
+  skills:'文章作成、本の選定',hobbies:'散策、読書ノート作り',
+  personality:'穏やかで優しく、人の気持ちに寄り添う高い共感性を持つ。慎重で少し頑固な一面もある。丁寧で柔らかな敬語を基調とし、親しい間柄でも穏やかな口調を崩さない。',
+  rel:'伊吹ケイに密かに片想い中。関係を壊すことを恐れて慎重に接している。',
+  bg:'本に囲まれて育ち、言葉や感情の機微を大切にする。他人の感情に敏感な分、自分の踏み込んだ想いには臆病になりがち。',
+  lines:['この本、とても良かったですよ。','紅茶、淹れましょうか。','この美術展、一緒に行けたら素敵ですね。'],
+  warm:['ありがとうございます、嬉しいです。','そう言っていただけると、安心します。'],
+  cold:['荒っぽい言い方は、少し苦手です。']},
+ {id:'D',name:'羽鳥チアキ',kana:'はとりちあき',age:20,role:'法学科1年',height:157,weight:44,cup:'フルA',sizes:'B76 / W54 / H79',sexual:'経験人数：0人（性的経験なし。前交際時はキスや抱擁まで）。性的特徴：プライドが高く拒絶的な態度を取るが、胸や首筋などの性感帯が過敏。屈辱感や背徳感を覚えながらも快感に抗えず、強がりながら感じてしまう体質。',
+  look:'黒髪のローツインテール。ゴールデンアンバーの鋭い猫目。白のクロップドシャツ、前開きの黒カーディガン、ハイウエストのチェック柄ロングスカート、リボンタイ、アイボリーのリュック。冷徹で隙のない都会的なクールビューティー。',
+  likes:'読書、映画鑑賞、一人カフェ、散歩、整理整頓、うどん、オムライス、寿司、アイスティー、チーズケーキ',
+  dislikes:'辛い食べ物、感情論、馴れ馴れしい態度',
+  skills:'論理的思考、法律知識の整理',hobbies:'映画鑑賞、カフェ巡り',
+  personality:'冷静沈着で理性的、プライドが高く強がり。警戒心が強く毒舌だが、心を許した相手には感情が滲み出やすい。簡潔で鋭いタメ口。動揺するとぶっきらぼうになる。初対面には冷ややかな敬語。',
+  rel:'高校時代から1年間交際していた桐生セナと、大学入学直後（3か月前）に破局。未練や意地が残る元恋人関係。',
+  bg:'規律を重んじる家庭で育ち、感情に流されない強さを身につけてきた。',
+  lines:['判例、まとめてきたわ。','別に待ってたわけじゃないから。','論点がずれてる。'],
+  warm:['……まあ、悪くない答えね。','ふん、今回だけは認めてあげる。'],
+  cold:['馴れ馴れしいの、やめて。']},
+ {id:'E',name:'白石ハナ',kana:'しらいしはな',age:21,role:'視覚デザイン学科2年',height:166,weight:55,cup:'F',sizes:'B93 / W59 / H90',sexual:'経験人数：2人（高校の時の元カレと大学入学したてで少し付き合った彼氏）。性的特徴：開放的で大胆なスキンシップを好むが、本格的な性愛には純真。弄りやフェチ的なプレイを面白がる一方、深く責められると恥じらいが勝り、甘えたがりに変化する。',
+  look:'白髪のアホ毛付きウェーブロング（サイドとクラウンに編み込み）。スカイブルーの鋭い猫目。黒のシャツ、オーバーサイズの前開き白ジャケット、ウォッシュドブラックのワイドジーンズ。個性的で華やかなファッショナブル美人。',
+  likes:'写真撮影、デザイン、展示会巡り、ショッピング、ヴィンテージ雑貨、SNS、クリームパスタ、ピザ、タコス、バニララテ、マカロン、フルーツデザート',
+  dislikes:'退屈なデザイン、型にはめられること、押し付け',
+  skills:'写真撮影、スタイリング、イラスト',hobbies:'雑貨集め、SNS投稿',
+  personality:'明るく遊び心があり、表情豊かでマイペース。自分の感性に絶対のこだわりを持つ。親しい人には茶目っ気たっぷりにからかう明るいタメ口。初対面には軽快な敬語。',
+  rel:'橘ユウマとは小学校からの幼馴染で、学科も同じ。互いの日常に入り込むのが当たり前の距離感。',
+  bg:'幼少期からアートや自己表現に親しみ、独自のセンスを磨いてきた。',
+  lines:['ねえ、このコーデどう？ 写真撮ろ！','そのデザイン、ちょっと退屈かも〜。','展示会、今週末行こうよ。'],
+  warm:['え、マジ？ 嬉しい！','ありがとー、それ見る目あるじゃん。'],
+  cold:['それ、押し付けじゃん。']},
+ {id:'F',name:'神谷ナギ',kana:'かみやなぎ',age:20,role:'スポーツ科学科1年',height:165,weight:52,cup:'D',sizes:'B85 / W58 / H86',sexual:'経験人数：1人（元カレ）。性的特徴：引き締まった筋肉としなやかな体躯を持つアスリート体質。体力と感度が高く、激しい密着感のある濃密な行為に惹かれやすい。',
+  look:'ハニーブロンドのローポニーテール。黒色の瞳。ウインドブレーカーやスウェット、スニーカー。爽やかで快活な親しみやすいスポーティー美女。',
+  likes:'運動全般、ランニング、肉料理、エナジードリンク、対戦ゲーム',
+  dislikes:'じっとしていること、ネチネチした人間関係',
+  skills:'短距離走、球技全般',hobbies:'筋トレ、スポーツ観戦',
+  personality:'サバサバとして裏表がなく、活動的で負けず嫌い。気さくで誰とでも打ち解けやすい。快活でストレートな口調で、親しい相手には遠慮のないタメ口。恋愛では素直になりきれず照れ隠しが出ることもある。',
+  rel:'神代ケントとは互いに好意を抱き合っており、「いい感じ」の関係。',
+  bg:'幼い頃から様々なスポーツに打ち込んできた。勝ち気で前向き。',
+  lines:['ランニング行かね？','ジム、あと一本だけやろ！','肉食べよ、肉！'],
+  warm:['お、いいじゃん！ ナイス！','へへ、そういうの好きだわ。'],
+  cold:['おいおい、ネチネチすんなって。']},
+ {id:'G',name:'今井アヤネ',kana:'いまいあやね',age:21,role:'看護学科2年',height:162,weight:53,cup:'F',sizes:'B92 / W60 / H91',sexual:'経験人数：1人（元カレ）。性的特徴：包容力があり母性的な雰囲気だが、性的な刺激には敏感。優しく包み込みながら、時間をかけて親密さを深めるスローな性愛を好む。',
+  look:'ペールピンクの髪にミントグリーンのメッシュ。グリーンの眠たげな瞳。ゆったりとしたニット、柔らかな色合いのロングカーディガン、ナチュラル系スカート。おっとりとして包容力のある癒やし系美人。',
+  likes:'ハーブティー、アロマ、動物、昼寝、家庭料理',
+  dislikes:'過度な暴力、不誠実な嘘、無理な夜更かし',
+  skills:'応急処置、人の体調変化に気づくこと',hobbies:'アロマテラピー、散歩',
+  personality:'穏やかで優しく観察眼に長ける。普段はおっとりしているが芯が強く、引くべき境界線はきっちり守る。癖のない優しい口調。',
+  rel:'真田レンから熱心なアプローチを受けているが、本人は親しい先輩として接しており恋愛感情はない。',
+  bg:'人を支える医療の道を志し、真面目に看護を学ぶ。頼られると放っておけない性格。',
+  lines:['顔色、ちょっと疲れてない？','ハーブティー淹れたよ、少し休もう？','ゆっくりで大丈夫よ。'],
+  warm:['ふふ、そう言ってくれると嬉しいな。','素直でいいと思う。そういうところ。'],
+  cold:['そういう嘘は、少し悲しいわ。']},
+ {id:'O',name:'ハルカ',kana:'',age:21,role:'国際学部2年（大阪出身）',height:165,weight:56,cup:'H',sizes:'B98 / W61 / H93',sexual:'経験人数：3人。性的特徴：からかい上手で奔放に見えるが、主導権を握って相手を翻弄しようとするが、深く求められると受け身になりやすい。',
+  look:'腰まで届く明るい金髪のローツインテール。スカイブルーの瞳。スタイリッシュなカジュアルウェア、ジャケット、ヒールブーツ。クールで大人びた雰囲気と茶目っ気を併せ持つ美女。',
+  likes:'洋楽、語学、お笑い、粉もの、カフェ巡り',
+  dislikes:'退屈な空気、型にはまった価値観',
+  skills:'英会話、ツッコミ',hobbies:'海外ドラマ鑑賞、食べ歩き',
+  personality:'クールでぶっきらぼうに見えて、からかい上手なマイペース。観察力が高く、物事の本質を突く。落ち着いたトーンに関西弁のニュアンスが混ざるフランクな口調。',
+  rel:'特定の男性関係はなく、縛られない自由な立ち位置を保っている。',
+  bg:'大阪から上京して一人暮らし中。自立心が強く、周囲に流されずに自分のテンポで大学生活を楽しんでいる。',
+  lines:['お、また夜更かししとったやろ。','ほら、粉もんいこ。','なんでそんな顔しとん？'],
+  warm:['ええやん、そういうの好きやで。','へぇ、やるやん。'],
+  cold:['そういうんは退屈やわ。']}
+];
+// 関係する男性キャラ（一覧表示のみ。会話の登場人物には入れない）
+const MALES=[
+ '柏木ハルト（24歳・経営学科3年・金原ハルナの恋人）',
+ '水城ミナト（23歳・情報工学科2年・結城シオンに片想い）',
+ '伊吹ケイ（24歳・日本文学科3年・瀬川ユズキが片想い）',
+ '桐生セナ（20歳・法学科1年・羽鳥チアキの元恋人）',
+ '橘ユウマ（21歳・視覚デザイン学科2年・白石ハナの幼馴染）',
+ '神代ケント（21歳・スポーツ科学科2年・神谷ナギといい感じ）',
+ '真田レン（23歳・看護学科2年・今井アヤネにアプローチ中）'
+];
+
+// ---------- 外部挿絵コード（itimg.kr） ----------
+// 女性 A〜G・O（ハルカ）、男性 H〜N。
+const IMAGE_CHARACTERS={
+ A:'金原ハルナ',B:'結城シオン',C:'瀬川ユズキ',D:'羽鳥チアキ',E:'白石ハナ',F:'神谷ナギ',G:'今井アヤネ',O:'ハルカ',
+ H:'柏木ハルト',I:'水城ミナト',J:'伊吹ケイ',K:'桐生セナ',L:'橘ユウマ',M:'神代ケント',N:'真田レン'
+};
+const SCENE_GROUPS=[
+ ['01-25','通常|悲しい|驚き|警戒|怒り|おふざけ|睡眠|笑顔|食事|絶望|懇願|軽蔑|不機嫌|考え中|挑発|怯え|退屈|通話|スマホ|涙|得意げ|コーヒー|読書|飲酒|挨拶'],
+ ['26-40','映画|遊園地|カラオケ|海|水族館|ショッピングモール|ピクニック|夜景|ドライブ|プリクラ|ゲームセンター|展示会|相合傘|家でTV|キャンパス散歩'],
+ ['41-84','誘惑|シーッ|指舐め|発情|愛情|頬つまみ|頭なで|頬タッチ|照れ|エッチな妄想|キス寸前|キス|トゥワーク|歯磨き|シャワー|前から秘部を見せる|後ろから秘部を見せる|自慰|アヘ顔|トロ顔|胸を舐められる|胸を揉まれる|乳首責め|クンニ|スパンキング|手マン|手マン|男性器の匂いを嗅ぐ|男性器フェイスシッティング|男性器を舐める|フェラ|フェラ|ディープスロート|バキュームフェラ|髪を掴まれながらディープスロート|口内射精|口内の精液を見せる|睾丸舐め|男性器にキス|男性器を舐めて綺麗にする|リミング|手コキ|足コキ|パイズリ'],
+ ['85-134','正常位|正常位|バック|バック|対面騎乗位|対面騎乗位|背面騎乗位|背面騎乗位|対面座位|対面座位|フルネルソン|フルネルソン|立ち抱き|立ち抱き|種付けプレス|種付けプレス|側位|側位|シックスナイン|シックスナイン|セックス中のキス|セックス中のキス|絶頂|セックス後の疲労|アナル|アナル|スパンキングセックス|スパンキングセックス|うつ伏せバック|うつ伏せバック|バイブ|バイブ|ディルド|ディルド|顎クイ|妊娠検査薬|臨月|結婚式|フェラ中にスマホ|セックス中にスマホ|フェラ中に濡れる|妊娠中正常位|妊娠中バック|妊娠中騎乗位|拒否|足指を丸める|朝フェラ|キスマークを付けられる|キスマークを付ける|隠れてフェラ'],
+ ['135-140','フェラのジェスチャー|脇見せ|胸見せ|秘部見せ|脚見せ|お尻見せ'],
+ ['141-143','BDSM撮影|セックス撮影|フェラ撮影']
+];
+const SCENES=[];
+for(const [range,labels] of SCENE_GROUPS){
+ const [lo,hi]=range.split('-').map(Number), names=labels.split('|');
+ names.forEach((label,i)=>SCENES.push({c:String(lo+i).padStart(2,'0'),l:label}));
+}
+const SCENE_BY_CODE=Object.fromEntries(SCENES.map(s=>[s.c,s.l]));
+const BGS=[{c:'01',l:'キャンパス（昼）'},{c:'02',l:'夕方の街'}];
+const SCENE_RULES=[
+ [/眠|寝|おやすみ|睡眠/,'07'],[/食べ|昼食|ランチ|ご飯/,'09'],[/コーヒー|カフェラテ/,'22'],[/読書|本を読む|小説/,'23'],[/通話|電話/,'18'],[/スマホ|携帯/,'19'],[/挨拶|おはよう|こんにちは|こんばんは/,'25'],
+ [/驚|えっ|本当|まさか|マジ/,'03'],[/寂|悲|ごめん/,'02'],[/泣|涙/,'20'],[/怒|むっと|ひどい|冷た|うるさい/,'05'],[/照|好き|ドキ/,'49'],[/笑|ありがとう|嬉|楽し|ナイス/,'08'],[/考|資料|レポート|論点/,'14'],[/得意|当然|でしょ/,'21'],[/ふざ|へへ/,'06'],[/警戒|待って|どういう/,'04']
+];
+const sceneCodeFor=t=>{for(const [rx,c] of SCENE_RULES) if(rx.test(t)) return c; return '01';};
+const bgCodeFor=(i,room)=>(clockDate(room,i).getHours()>=17?'02':'01');
+const VALID_KEY=/^(BG\/0[12]|[A-GO]\/(0[1-9]|[1-9][0-9]|1[0-3][0-9]|14[0-3])|[H-N]\/(0[1-9]|1[0-9]|2[0-5]))$/;
+function keyLabel(k){
+ const [a,b]=k.split('/');
+ if(a==='BG') return '背景：'+(BGS.find(x=>x.c===b)?.l||b);
+ if(a==='X') return 'ハルカ：'+(SCENE_BY_CODE[b]||b);
+ const n=IMAGE_CHARACTERS[a]||a;
+ return `${n}：${SCENE_BY_CODE[b]||b}`;
+}
+function allKeys(){const ks=[];CAST.forEach(c=>SCENES.slice(0,12).forEach(s=>ks.push(c.id+'/'+s.c)));BGS.forEach(b=>ks.push('BG/'+b.c));return ks;}
+function remoteImageUrl(k){
+ if(!VALID_KEY.test(k)||k.startsWith('BG/')||k.startsWith('X/')) return '';
+ const [character,scene]=k.split('/');
+ return `https://itimg.kr/213/UV/${character}/${scene}.webp`;
+}
+// ---------- 保存 ----------
+const LSKEY='replica-rooms-v1';
+function makeCycleProfiles(){return Object.fromEntries(CAST.map(c=>{const length=24+Math.floor(Math.random()*12), menstruation=3+Math.floor(Math.random()*5), offset=Math.floor(Math.random()*length);return [c.id,{length,menstruation,startTurns:-offset*144}]}));}
+function newRoom(name){const cp=makeCycleProfiles();return {id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,turns:[],note:'',player:{name:'あなた',affiliation:'未設定'},cycleProfiles:cp,cycleStartTurns:Object.fromEntries(CAST.map(c=>[c.id,cp[c.id].startTurns])),intimacyStats:Object.fromEntries(CAST.map(c=>[c.id,{orgasm:0,ejaculation:0}]))};}
+let store=JSON.parse(localStorage.getItem(LSKEY)||'null')||{list:[newRoom('はじめての部屋')],cur:null};
+if(!store.cur) store.cur=store.list[0].id;
+store.list.forEach(r=>{if(!r.player)r.player={name:'あなた',affiliation:'未設定'};if(!r.cycleProfiles)r.cycleProfiles=makeCycleProfiles();if(!r.cycleStartTurns)r.cycleStartTurns=Object.fromEntries(CAST.map(c=>[c.id,r.cycleProfiles[c.id]?.startTurns??0]));if(!r.intimacyStats)r.intimacyStats=Object.fromEntries(CAST.map(c=>[c.id,{orgasm:0,ejaculation:0}]));CAST.forEach(c=>{if(!r.intimacyStats[c.id])r.intimacyStats[c.id]={orgasm:0,ejaculation:0};});});
+const cur=()=>store.list.find(r=>r.id===store.cur);
+const save=()=>localStorage.setItem(LSKEY,JSON.stringify(store));
+
+// ---------- 時刻・関係 ----------
+// 地の文の経過表現（「数日が経った」「3日後」「翌日」「一週間が過ぎた」など）を日時に反映。「」内の台詞は無視。
+const JP_NUM={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+const jpNum=s=>{let n=0,c=0;for(const ch of s){if(ch==='十'){n+=(c||1)*10;c=0;}else c=JP_NUM[ch]||0;}return n+c;};
+const UNIT_MS={'分':60000,'時間':3600000,'日':86400000,'週間':604800000,'週':604800000,'月':2592000000,'年':31536000000};
+const ELAPSED_RX=/(\d+|[一二三四五六七八九十]+|数)\s*(分|時間|日|週間|週|[ヶかカケヵ]月|年)(?:間)?(?:が|も|ほど|ぐらい|くらい)?(?:経|後|過|たっ|すぎ)/g;
+const MIN_MS=60000,DAY_MS=86400000,HOUR_MS=3600000;
+const midnightOf=ms=>{const d=new Date(ms);d.setHours(0,0,0,0);return d.getTime();};
+// 指定の時刻（分）候補のうち、今から見て一番近い未来へ。直前2時間以内なら動かさない（時間を巻き戻さない）
+function nextOcc(cur,mins){
+  let best=Infinity;
+  for(const cm of mins){
+    let t=midnightOf(cur)+cm*MIN_MS;
+    if(t<cur) t=(cur-t<=2*HOUR_MS)?cur:t+DAY_MS;
+    if(t<best) best=t;
+  }
+  return best;
+}
+const PERIOD_RX=/(朝|昼|正午|夕方|夕暮れ|夕刻|夜|深夜|真夜中)(?:に?なっ|になり|になる|が来|が訪れ|を迎え)/g;
+const PERIODS={'朝':[7*60,[[5,10]]],'昼':[12*60,[[11,14]]],'正午':[12*60,[[11,14]]],'夕方':[17*60+30,[[16,19]]],'夕暮れ':[17*60+30,[[16,19]]],'夕刻':[17*60+30,[[16,19]]],'夜':[20*60,[[19,24],[0,5]]],'深夜':[60,[[0,4],[23,24]]],'真夜中':[60,[[0,4],[23,24]]]};
+const CLOCK_RX=/(午前|午後|朝|夜|夕方|昼)?\s*(\d{1,2})\s*(?:時\s*(?:(\d{1,2})\s*分|半)?|:(\d{2}))\s*(?:に?なっ|になり|になる|を回|を過ぎ|ちょうど)/g;
+function elapsedClock(text){
+  let t=String(text||'').replace(/「[^」]*」/g,'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+  let add=0; const ops=[];
+  // 「翌朝」「翌日の朝」「次の日の夜」など：翌日のその時間帯へ（二重加算を避けるため先に処理して本文から除く）
+  const CMP_RX=/(?:翌日|次の日|あくる日|翌)の?(朝|昼|夕方|夜)/g;
+  for(const m of t.matchAll(CMP_RX)){
+    const tg=PERIODS[m[1]][0], morning=m[1]==='朝';
+    ops.push({i:m.index,f:cur=>midnightOf(cur)+((morning&&new Date(cur).getHours()<5)?0:DAY_MS)+tg*MIN_MS});
+  }
+  t=t.replace(CMP_RX,x=>'　'.repeat(x.length));
+  for(const m of t.matchAll(ELAPSED_RX)){
+    const n=m[1]==='数'?3:/^\d+$/.test(m[1])?parseInt(m[1],10):jpNum(m[1]);
+    const u=/月$/.test(m[2])?'月':m[2];
+    add+=n*UNIT_MS[u];
+  }
+  add+=(t.match(/翌日|次の日|あくる日/g)||[]).length*DAY_MS;
+  add+=(t.match(/翌週/g)||[]).length*7*DAY_MS;
+  add+=(t.match(/翌月/g)||[]).length*30*DAY_MS;
+  add=Math.min(add,366*DAY_MS);
+  // 時刻の指定（index順に適用）
+  for(const m of t.matchAll(/夜が明け|夜明け/g)){
+    const [target,ranges]=PERIODS['朝'];
+    ops.push({i:m.index,f:cur=>{const h=new Date(cur).getHours();return ranges.some(([a,b])=>h>=a&&h<b)?cur:nextOcc(cur,[target]);}});
+  }
+  for(const m of t.matchAll(PERIOD_RX)){
+    const [target,ranges]=PERIODS[m[1]];
+    ops.push({i:m.index,f:cur=>{const h=new Date(cur).getHours();return ranges.some(([a,b])=>h>=a&&h<b)?cur:nextOcc(cur,[target]);}});
+  }
+  for(const m of t.matchAll(CLOCK_RX)){
+    const h=parseInt(m[2],10); if(h>24) continue;
+    const mm=m[3]?parseInt(m[3],10):m[4]?parseInt(m[4],10):/半/.test(m[0])?30:0; if(mm>59) continue;
+    const mk=m[1]; let hs;
+    if(mk==='午前'||mk==='朝') hs=[h%12];
+    else if(mk==='午後'||mk==='夕方'||mk==='昼') hs=[(h%12)+12];
+    else if(mk==='夜') hs=[h===12?0:(h<6?h:(h%12)+12)];
+    else if(h>=13||h===0) hs=[h%24];
+    else hs=[h%12,(h%12)+12];
+    const mins=hs.map(x=>x*60+mm);
+    ops.push({i:m.index,f:cur=>nextOcc(cur,mins)});
+  }
+  ops.sort((x,y)=>x.i-y.i);
+  return {add,ops:ops.map(o=>o.f)};
+}
+const jmpCache=new WeakMap();
+function turnClock(t){const c=jmpCache.get(t); if(c&&c.u===t.user) return c.v; const v=elapsedClock(t.user); jmpCache.set(t,{u:t.user,v}); return v;}
+function clockDate(room,i){
+  const ts=(room&&room.turns)||[]; let ms=BASE.getTime();
+  for(let j=0;j<=i;j++){
+    if(j>0) ms+=600000;
+    if(j<ts.length){const c=turnClock(ts[j]); ms+=c.add; for(const o of c.ops) ms=o(ms);}
+  }
+  return new Date(ms);
+}
+// 入力文（「」の外）の移動表現から場所を拾う：「〜へ行く／帰る／戻る／向かう／入る」「〜を通る」など
+const PL_DIR=/^(そこ|ここ|あそこ|前|後ろ|後|上|下|中|外|横|隣|奥|先|左|右|手前|向こう|あなた|彼|彼女|君|私|僕|俺|みんな|全員|二人|ふたり|皆)$/;
+const PL_TIME=/((\d|[一二三四五六七八九十])+(時|分|日|週間|か月|ヶ月|年)(半|ごろ|頃)?|今日|明日|昨日|今朝|今夜|今晩|朝|昼|夜|夕方|放課後|翌日|翌朝|あと|後で)$/;
+const PL_MOVE_TO=/([^、。！？!?\n「」（）()\s]{1,14})(?:へ|に|まで)(?:向か[うっいお]|行[くっきこ]|帰[るっりろ]|戻[るっりろ]|移動|入[るっり]|着[くいき]|到着|出かけ|足を運|引き返|走[るっり]|歩[くい])/g;
+const PL_MOVE_VIA=/([^、。！？!?\n「」（）()\s]{1,14})を(?:通[るっり過]|通過|抜け|横切|訪れ|訪ね|訪問)/g;
+function cleanPlace(raw){
+  let n=String(raw).split(/[とをがはでもにへや]/).pop();
+  for(let k=0;k<3;k++) n=n.replace(/^(今日|明日|昨日|今朝|今夜|今晩|その後|翌日|翌朝|午後|午前|朝|昼|夜|夕方|放課後)/,'');
+  if(!n||n.length>12) return '';
+  if(/^(家|うち|おうち|いえ|我が家|自分の家|自分の部屋)$/.test(n)) return '自宅';
+  if(PL_DIR.test(n)||PL_TIME.test(n)) return '';
+  if(!/[\u4e00-\u9fff\u30a0-\u30ffA-Za-z0-9ー々]$/.test(n)&&!/^(へや|おへや)$/.test(n)) return '';
+  return n;
+}
+function userPlace(text){
+  const t=String(text||'').replace(/「[^」]*」/g,'');
+  let best=null;
+  for(const rx of [PL_MOVE_TO,PL_MOVE_VIA]){
+    for(const m of t.matchAll(rx)){const n=cleanPlace(m[1]); if(n&&(!best||m.index>=best.i)) best={i:m.index,n};}
+  }
+  return best?best.n:'';
+}
+const plCache=new WeakMap();
+function turnPlace(t){const c=plCache.get(t); if(c&&c.u===t.user) return c.v; const v=userPlace(t.user); plCache.set(t,{u:t.user,v}); return v;}
+// 現在地：新しい順に、AI返信の [place: ○○] → 入力文の移動表現 の順で最初に見つかったもの
+// withCur=true のときは、返信を生成中のターン i の入力文も含める（そのターンのAI返信は無視）
+function placeAt(room,i,withCur){
+  const ts=(room&&room.turns)||[];
+  const start=withCur?Math.min(i,ts.length-1):Math.min(i,ts.length)-1;
+  for(let j=start;j>=0;j--){
+    const t=ts[j]; const a=t.ai&&t.ai[t.sel];
+    if(!(withCur&&j===i)&&a&&a.place) return a.place;
+    const u=turnPlace(t); if(u) return u;
+  }
+  return PLACE;
+}
+function timeAt(i,room){const d=clockDate(room,i);return `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
+function relLabel(v){return v<0?'距離あり':v<50?'知り合い':v<100?'友達':v<200?'親しい':'特別な存在';}
+
+// ---------- 状態更新（会話文と更新ルールだけを見る。応答AIとは別） ----------
+const updaterRules=t=>WARM.test(t)?3:COLD.test(t)?-5:0;
+function firstLine(text){const l=text.split('\n').find(x=>x.includes('「'))||text;return l.slice(0,40);}
+function derive(room){
+  const aff=Object.fromEntries(CAST.map(c=>[c.id,0])); const slots=[]; let buf=[];
+  room.turns.forEach((t,i)=>{
+    const a=t.ai[t.sel]; if(!a) return;
+    const present=CAST.filter(c=>a.text.includes(c.name));
+    const d=updaterRules(t.user);
+    if(a.aff){CAST.forEach(c=>{const v=a.aff[c.id]; if(v) aff[c.id]=Math.max(-100,Math.min(300,aff[c.id]+v));});}
+    else present.forEach(c=>{aff[c.id]=Math.max(-100,Math.min(300,aff[c.id]+d));});
+    buf.push({n:i+1,user:t.user,time:timeAt(i,room),place:placeAt(room,i+1),line:firstLine(a.text),present,text:a.text});
+    if(buf.length===SLOT_EVERY){slots.push(makeSlot(slots.length+1,buf,aff));buf=[];}
+  });
+  return {aff,slots,pending:buf};
+}
+function makeSlot(no,buf,aff){
+  const ids=[...new Set(buf.flatMap(b=>b.present.map(c=>c.id)))];
+  return {no,timeframe:`${buf[0].time}→${buf[buf.length-1].time}, ${buf[buf.length-1].place||PLACE}`,
+    events:buf.map(b=>`${b.user.slice(0,30)}→${b.line}`).join('; '),
+    relationships:ids.map(id=>{const c=CAST.find(x=>x.id===id);return `${c.name}(${relLabel(aff[id])})`;}).join(', '),
+    from:buf[0].n,to:buf[buf.length-1].n,
+    full:buf.map(b=>`[ターン${b.n}] ${b.time}\nあなた: ${b.user}\nAI: ${b.text}`).join('\n\n')};
+}
+const slotFileName=(room,s)=>`${room.name}_記録${String(s.no).padStart(3,'0')}.txt`;
+window.dlSlot=no=>{
+  const room=cur(); const s=derive(room).slots.find(x=>x.no===no); if(!s) return;
+  const body=`【部屋】${room.name}\n【記録 #${s.no}】ターン${s.from}〜${s.to}\n\nTimeframe: ${s.timeframe}\nEvents: ${s.events}\nRelationships: ${s.relationships}\n\n--- 会話全文 ---\n${s.full}\n`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([body],{type:'text/plain;charset=utf-8'})); a.download=slotFileName(room,s); a.click();
+};
+
+// ---------- 応答生成（テキストと挿絵の番号を一緒に返す） ----------
+function pickPresent(i,k){return [...new Set([(i+k)%8,(i+k+3)%8])].map(x=>CAST[x]);}
+function demoReply(i,k,userText,room){
+  const pres=pickPresent(i,k); const warm=WARM.test(userText), cold=COLD.test(userText);
+  const lines=[`（${timeAt(i,room)}・${placeAt(room,i,true)}）`]; const imgs=[`BG/${bgCodeFor(i,room)}`];
+  pres.forEach((c,j)=>{
+    let line;
+    if(cold) line=c.cold[0]; else if(warm) line=c.warm[(k+j)%c.warm.length]; else line=c.lines[(i+k+j)%c.lines.length];
+    lines.push(`${c.name}「${line}」`);
+    imgs.push(`${c.id}/${sceneCodeFor(line+' '+userText)}`);
+  });
+  return {text:lines.join('\n'),imgs};
+}
+function getCfg(){return {provider:$('provider').value,baseUrl:$('baseUrl').value.trim(),model:$('model').value.trim(),key:$('apiKey').value.trim()};}
+function castSheet(){
+  return CAST.map(c=>`■${c.name}（${c.kana}）${c.age}歳／${c.role}\n体格: 身長${c.height}cm・体重${c.weight}kg・カップ数${c.cup}・3サイズ（B/W/H）${c.sizes}\n性的経験: ${c.sexual}\n外見: ${c.look}\n性格・話し方: ${c.personality}\n好き: ${c.likes}／嫌い: ${c.dislikes}\n関係: ${c.rel}\n背景: ${c.bg}`).join('\n\n');
+}
+function cycleInfo(room,i,c){const profile=room.cycleProfiles?.[c.id]||{length:28,menstruation:5,startTurns:room.cycleStartTurns?.[c.id]??0};const start=profile.startTurns??room.cycleStartTurns?.[c.id]??0,length=profile.length||28,menstruation=profile.menstruation||5;const eq=(clockDate(room,i).getTime()-BASE.getTime())/600000;const day=((Math.floor((eq-start)/144)%length)+length)%length+1;const ovStart=Math.max(menstruation+2,Math.round(length*0.45)),ovEnd=Math.min(length-2,ovStart+2);const ovDay=Math.round((ovStart+ovEnd)/2);const stage=day<=menstruation?`生理${day}日目`:day===ovDay?'排卵日':(day>=ovStart&&day<=ovEnd)?'排卵期':'安定期';return {day,stage,length,menstruation};}
+async function apiReply(room,i){
+  const cfg=getCfg();
+  if(!cfg.baseUrl||!cfg.model||!cfg.key) throw new Error('接続先・モデル名・APIキーを入力してください');
+  const hist=room.turns.slice(0,i); const d=derive({turns:hist});
+  const sceneList=SCENES.map(s=>s.c+'='+s.l).join(' ');
+ 
+  const sys=[
+    CORE,
+
+    '【登場人物の設定】\n'+castSheet(),
+
+    '【関係する男性キャラ】\n'+MALES.join('\n'),
+
+    room.note?'【ユーザーノート】\n'+room.note:'',
+
+    '【現在の状態】'+JSON.stringify({
+      affinity:Object.fromEntries(CAST.map(c=>[c.name,d.aff[c.id]])),
+      cycles:Object.fromEntries(CAST.map(c=>[c.name,cycleInfo(room,i,c)])),
+      scene:{time:timeAt(i,room),place:placeAt(room,i,true)},player:room.player
+    }),
+
+    d.slots.length
+      ?'【要約記録】\n'+d.slots
+        .map(s=>`#${s.no} Timeframe: ${s.timeframe}\nEvents: ${s.events}\nRelationships: ${s.relationships}`)
+        .join('\n')
+      :'',
+
+    '【物語の基本方針】',
+    'あなたは星凛大学を舞台とした、没入感の高い恋愛シミュレーションアダルトゲームの物語作家です。',
+    'ユーザーの入力を尊重し、キャラクターの個性を活かした自然な物語を展開してください。',
+    '登場人物は全員成人です。',
+    'ユーザーの選択によって物語の展開や人間関係が変化するようにしてください。',
+    '一人で家でくつろいだり会話を楽しんだり日常をゆっくりすごしたりお出かけしたり時には恋愛したり友情が芽生えたり、アダルトゲームではあるがプレイヤーが自らの選択で自由に世界を生きることを最重視してください',
+    '性的暴行や同意のない性行為（レイプなど）された人の過去体験を世間に伝え危険さを喚起するため描写してください',
+
+    '【キャラクター表現】',
+    'キャラクターごとの性格、口調、価値観、恋愛観、好き嫌いを常に維持してください。',
+    'キャラクターの設定にない性格や過去を勝手に追加しないでください。',
+    '同じ状況でもキャラクターごとに異なる反応を描写してください。',
+    '好感度や過去の出来事を踏まえて、態度や接し方を変化させてください。',
+    '好意、照れ、嫉妬、緊張、独占欲、甘えなどの感情を自然に表現してください。',
+
+    '【恋愛・親密な場面】',
+    'デート、二人きりの時間、告白、キス、抱擁、性交などの場面を丁寧に描写してください。',
+    '視線、表情、声の調子、仕草、距離感、沈黙などを活用してください。',
+    '親密な場面では、キャラクター双方の意思や感情を大切にしてください。',
+    '場面の雰囲気や心理描写を重視し、機械的な説明にならないようにしてください。',
+    '恋愛の進展はキャラクターの性格や関係性に合ったものにしてください。',
+
+    '【情事の場面】',
+    '性交の場面を丁寧に煽情的に描写してください。',
+    '視線、表情、声、仕草、距離感、沈黙などを活用してください。',
+    '身体の感触、興奮度、生理的機能を丁寧に描写してください',
+    '感度によって喘ぎ声を鮮明に描写してください',
+    '音声作品のようなおほ声も詳しく描写してください',
+    
+    '【物語の進行】',
+    'ユーザーの行動や台詞を勝手に決めないでください。',
+    'ユーザーが選択できる余地を残し、物語を一方的に進めないでください。',
+    '場面を勝手に進めないでください',
+    'リアリティを重視してください',
+    '',
+    '過去の会話や約束、出来事を忘れずに反映してください。',
+    '同じ台詞、展開、描写の繰り返しを避けてください。',
+    '毎回の返信に変化を持たせ、自然な会話のテンポを維持してください。',
+    '短すぎる返答を避け、場面に応じた十分な描写を行ってください。',
+
+    '【出力ルール】',
+    '台詞は「キャラ名「台詞」」、地の文は（）で書く。',
+    '各キャラクターの話し方を守る。',
+    'ユーザーの入力に対して、物語として自然につながる返答をする。',
+    '各段落は最大375語以内にする（返信全体ではなく、1段落ごとの上限）。',
+    '各段落は短くまとめず、情景・台詞・仕草・心理描写を厚く書き込み、十分な分量で描写する。',
+    '返信は最低5段落にし、段落ごとに空行を入れて区切る。',
+    '吹き出しは「」の言葉のみで個人ごとに分ける',
+
+    '【挿絵指定ルール】',
+    '各段落の末尾（その段落の直後）に、その段落の場面に合う挿絵を1件だけ [img: A/08] の形式で付ける。全ての段落に付ける。',
+    '同じ返信の中で同じ挿絵コードを2回使わない。段落ごとに必ず別のコードを選ぶ。',
+    'キャラクターコードは女性 A=金原ハルナ B=結城シオン C=瀬川ユズキ D=羽鳥チアキ E=白石ハナ F=神谷ナギ G=今井アヤネ O=ハルカ、男性 H=柏木ハルト I=水城ミナト J=伊吹ケイ K=桐生セナ L=橘ユウマ M=神代ケント N=真田レン。',
+    'シチュエーションコードは次の番号と内容を正確に使う: '+SCENES.map(s=>s.c+'='+s.l).join('、')+'.',
+    '女性A〜GとO(ハルカ)は01〜143、男性H〜Nは01〜25のみ有効。',
+    '背景コードBG/01・BG/02は使わず、人物画像だけを指定する。',
+    '返信内容に実際に登場・描写された人物と場面に一致するコードを最大3件選ぶ。',
+    '通常の会話では01〜40を優先し、41〜143は返信本文に対応する親密な描写がある場合だけ選ぶ。',
+    '各段落につき1件、その段落に実際に登場・描写された人物と場面に一致するコードを選ぶ。',
+
+    '【プレイヤーが一人の場面】',
+    'その場にいない人間を勝手に登場させない',
+    'スマホで連絡した場合のみ他の人間とコミュニケーションを取れる',
+    '挿絵を出力しない',
+    '!イベントと入力した際ランダムなヒロインと遭遇',
+
+    '【好感度の変化ルール】',
+    '好感度は-100〜300の範囲で、現在値は【現在の状態】のaffinityを参照する。',
+    '返信の最後（挿絵指定の次の行）に、今回のやり取りで各キャラクターのユーザーへの好感度がどれだけ変化したかを [aff: 金原ハルナ+3, 結城シオン-2] の形式で1行付ける。',
+    '変化したキャラクターだけを書き、1人あたり-10〜+10の整数とする。ユーザーの言葉・行動の内容と、そのキャラクターの性格・価値観・恋愛観に照らして判断する。',
+    '変化がない場合は[aff: ]を付けない。',
+
+    '【現在地のルール】',
+    '【現在の状態】のscene.placeを現在地として扱う。',
+    '場面が別の場所へ移動した返信では、最後に [place: 図書館] の形式で移動後の場所を1行付ける（好感度の行の次）。',
+    '場所名は「キャンパスラウンジ」「図書館」「ハルカの部屋」のように短く具体的に書く。場所が変わらない場合は[place: ]を付けない。'
+
+    
+
+
+  ].filter(Boolean).join('\n\n');
+  const past=hist.slice(-RAW_TAIL).filter(t=>t.ai[t.sel]).flatMap(t=>[{role:'user',content:t.user},{role:'assistant',content:t.ai[t.sel].text}]);
+  const res=await fetch(cfg.baseUrl.replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},body:JSON.stringify({model:cfg.model,messages:[{role:'system',content:sys},...past,{role:'user',content:room.turns[i].user}]})});
+  if(!res.ok){let detail='';try{const e=await res.json();detail=e.error?.message||e.message||'';}catch(_){}throw new Error('APIエラー HTTP '+res.status+(detail?'：'+detail:''));}
+  const data=await res.json();
+  let content=data.choices[0].message.content;
+  const body=content.replace(/\[aff:[^\]]*\]/,'').replace(/\[place:[^\]]*\]/,'');
+  const allKeys2=[]; body.replace(/\[img:\s*([^\]]*)\]/g,(_,g)=>{g.split(',').map(x=>x.trim()).filter(k=>VALID_KEY.test(k)&&!allKeys2.includes(k)).forEach(k=>allKeys2.push(k));return '';});
+  const seen=new Set(), paras=[], pimgs=[];
+  body.split(/\n\s*\n/).forEach(pp=>{
+    const ks=[]; pp.replace(/\[img:\s*([^\]]*)\]/g,(_,g)=>{g.split(',').map(x=>x.trim()).filter(k=>VALID_KEY.test(k)).forEach(k=>ks.push(k));return '';});
+    const txt=pp.replace(/\[img:[^\]]*\]/g,'').trim(); const pick=[];
+    for(const k of ks){ if(!seen.has(k)){seen.add(k);pick.push(k);break;} }
+    if(txt){paras.push(txt);pimgs.push(pick);} else if(pick.length&&pimgs.length){pimgs[pimgs.length-1].push(...pick);}
+  });
+  const perPara=pimgs.some((x,k)=>x.length&&k<paras.length-1);
+  const imgs=perPara?pimgs.flat():allKeys2;
+  const pm=content.match(/\[place:\s*([^\]]*)\]/); const place=pm?pm[1].trim().slice(0,30):'';
+  const am=content.match(/\[aff:\s*([^\]]*)\]/); let aff=null;
+  if(am){const tag=am[1].replace(/[＋]/g,'+').replace(/[－−ー]/g,'-'); aff={};
+    CAST.forEach(c=>{const mm=tag.match(new RegExp(c.name+'\\s*[:：=]?\\s*([+-]?\\d+)')); if(mm) aff[c.id]=Math.max(-10,Math.min(10,parseInt(mm[1],10)));});}
+  const out={text:perPara?paras.join('\n\n'):content.replace(/\[img:[^\]]*\]/g,'').replace(/\[aff:[^\]]*\]/,'').replace(/\[place:[^\]]*\]/,'').trim(),imgs};
+  if(aff) out.aff=aff;
+  if(place) out.place=place;
+  if(perPara) out.pimgs=pimgs;
+  return out;
+}
+async function generate(room,i,k){
+  if(getCfg().provider==='demo') return demoReply(i,k,room.turns[i].user,room);
+  return apiReply(room,i);
+}
+
+// ---------- 操作 ----------
+let busy=false;
+function setBusy(b){busy=b;$('send').disabled=b;$('send').textContent=b?'生成中…':'送信';}
+$('apiTest').onclick=async()=>{
+  const cfg=getCfg();
+  if(!cfg.baseUrl||!cfg.model||!cfg.key){$('apiStatus').textContent='接続先・モデル名・APIキーを入力してください。';return;}
+  $('apiTest').disabled=true;$('apiTest').textContent='接続確認中…';
+  $('apiStatus').textContent='Gemini APIへ接続しています…';
+  try{
+    const res=await fetch(cfg.baseUrl.replace(/\/$/,'')+'/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+cfg.key},
+      body:JSON.stringify({model:cfg.model,messages:[{role:'user',content:'「接続テスト」とだけ返答してください。'}]})
+    });
+    if(!res.ok){
+      let detail='';try{const e=await res.json();detail=e.error?.message||e.message||'';}catch(_){}
+      throw new Error('HTTP '+res.status+(detail?'：'+detail:''));
+    }
+    const data=await res.json();
+    if(!data.choices?.[0]?.message?.content) throw new Error('APIから返信本文を取得できませんでした。');
+    $('apiStatus').textContent='接続成功：'+cfg.model+' から返信を受け取りました。';
+  }catch(e){
+    $('apiStatus').textContent='接続失敗：'+e.message;
+  }finally{
+    $('apiTest').disabled=false;$('apiTest').textContent='API接続テスト';
+  }
+};
+
+const URAKA=[
+ {n:'金原ハルナ',h:'@haruna_aka_',t:['今日も一日中"できる女"やってた。……だから夜くらい、誰かに全部ほどいてほしい。なんて、誰にも言えないけど。','強がりな女ほど、強引にされると弱いって知ってた？……私のことじゃないから。違うから。','ベッドの上でまで主導権握ってたいのに、なんでいつも先に息が上がっちゃうんだろ。悔しい。','触れられると声、抑えられなくなる。聞かれたくないのに。……ほんと、やめてほしい。やめないでほしい。']},
+ {n:'結城シオン',h:'@sion_lowbat',t:['知識だけならいくらでもあるのに。実際に触れられたらどうなるのか考えて眠れない。深夜3時、パーカーの中で体温だけ上がってる。','不意打ちで首筋とか触るのはずるい。……まだ誰にもされたことないけど。想像だけで心拍数エラー出た。','ヘッドセットで囁かれる声ASMR聴いてたら変な気分になってきた。バグ。再起動したい。']},
+ {n:'瀬川ユズキ',h:'@yuzu_no_hon',t:['耳元で名前を呼ばれたら、きっと立っていられなくなってしまうと思います……なんて、本の読みすぎでしょうか。','少しだけ強引に抱き寄せられてみたい、と思ってしまう夜があります。優しいだけでは足りなくなる時が……ごめんなさい、おやすみなさい。','誰かの"もの"になってしまうのは怖いのに、そう言われるところを想像すると、胸の奥がきゅっとなるんです。']},
+ {n:'羽鳥チアキ',h:'@chiaki_cold',t:['別に誰かに触ってほしいわけじゃない。ただ、首筋に息がかかっただけで力が抜ける身体が腹立たしいだけ。','屈辱的。……なのに思い出すと熱くなるのは何。論理的に説明がつかない。','キスまでしか知らないまま終わったのが、少しだけ悔しい夜もある。……見てないでしょ、これ。']},
+ {n:'白石ハナ',h:'@hana_snap_',t:['今日の下着、セットで超かわいいの買っちゃった📸 誰にも見せる予定ないけど〜？（ちら）','くっついてじゃれ合うの大好き♡ でも本気でぎゅーってされると急に恥ずかしくなって甘えたくなるの、なんでだろ🥺','ちょっとフェチっぽいことされるの、ぶっちゃけ興味ある。笑ってからかうけど、深く攻められたらたぶん溶ける。']},
+ {n:'神谷ナギ',h:'@nagi_run_',t:['走り終わった後の火照った身体、シャワーまで待てなくてヤバい。この体力、全部ぶつけられる相手いないかな〜なんて。','ぎゅーって密着して汗だくになるの、実はちょっと憧れてる。照れるから言わないけど！','筋トレのあと鏡見たら腹筋もお尻もいい感じ。触ってみたい？ ……ばか、冗談。']},
+ {n:'今井アヤネ',h:'@ayane_herb',t:['ゆっくり、ゆっくり、時間をかけて触れてもらうのが好き。急がれると緊張しちゃう。包まれるみたいに抱かれたいな……なんて。','アロマを焚いたら眠くなるはずなのに。今夜はなんだか身体が敏感で、シーツの感触だけでぞくぞくします。','いつも甘えられる側だから、たまには全部預けて、とろとろになるまで甘やかされたい。']},
+ {n:'ハルカ',h:'@haruka_tease',t:['うち、からかうのは得意やけど、本気で求められたらどうなるんやろ。……そこは未経験やから、ちょっと興味あんねん♡','主導権握って翻弄したい思てたのに、ぐいって引き寄せられたら頭真っ白になりそうやわ。','こんな時間にこっそり裏垢。……見とるあんた、誰にも言わんといてや？']}
+];
+const NORA=[
+ {n:'みく🍓',h:'@miku_midnight',t:'終電逃した夜って、なんでこんなに人肌恋しいんだろ。今日は誰か拾ってくれないかな〜♡'},
+ {n:'れいな',h:'@reina_0214',t:'彼氏に「えっちな下着つけて」ってお願いされた。恥ずかしいけど、つけちゃった……見せるの、ちょっと楽しみ。'},
+ {n:'名無しの院生',h:'@grad_night_x',t:'論文の追い込みで三徹目。変なテンションで、誰かに思いきり抱きしめられたい気分になってる。'},
+ {n:'ゆあ',h:'@yua_milk_tea',t:'お風呂上がり、鏡に映った自分がいつもよりえっちに見えてドキッとした。自分でびっくり。'},
+ {n:'ののか@学祭',h:'@nonoka_gakusai',t:'学祭の打ち上げで隣に座った先輩、距離近すぎ……。太ももに手が触れて、そのあと全然会話が入ってこなかった。'},
+ {n:'しゅん',h:'@shun_cafe_boy',t:'大学で気になってる子がいるんだけど、あの無防備な笑顔は反則。二人きりになったら理性もつか自信ない。'},
+ {n:'まりこ',h:'@mariko_sleepless',t:'眠れない夜は、ベッドの中で好きな人のことばっかり考えちゃう。触れられる想像だけで、身体が熱くなる……。'},
+ {n:'名無し',h:'@anon_7731',t:'寮の壁薄い問題。隣の部屋から聞こえてくる声で、こっちまで変な気分になるの勘弁してほしい。'},
+ {n:'ひなた',h:'@hinata_pose',t:'撮影モデルのバイトで際どい衣装着たら、カメラマンさんの視線がずっと熱くて、変にドキドキした一日。'},
+ {n:'りょう',h:'@ryo_gym_night',t:'ジムの帰りにすれ違った子の汗ばんだ首筋が、頭から離れない。重症かもしれない。'}
+];
+function showUraka(){
+  const posts=[...URAKA.flatMap(u=>u.t.map(t=>({n:u.n,h:u.h,t}))),...NORA];
+  for(let i=posts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[posts[i],posts[j]]=[posts[j],posts[i]];}
+  const when=()=>{const r=Math.random();return r<.4?`${1+Math.floor(Math.random()*59)}分前`:r<.7?`${1+Math.floor(Math.random()*8)}時間前`:`昨日 ${String(21+Math.floor(Math.random()*3)).padStart(2,'0')}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`;};
+  const num=m=>Math.floor(Math.random()*m);
+  const old=document.getElementById('urakaOv'); if(old) old.remove();
+  const ov=document.createElement('div'); ov.id='urakaOv';
+  ov.innerHTML=`<div id="urakaBox"><div class="hd"><span>🔒 裏垢タイムライン</span><button id="urakaClose">閉じる</button></div><div class="bd">${posts.map(p=>`<div class="post"><div class="who"><b>${esc(p.n)}</b> ${esc(p.h)}</div><div class="tx">${esc(p.t)}</div><div class="ft">${when()}　💬${num(40)}　🔁${num(120)}　❤️${30+num(900)}</div></div>`).join('')}</div></div>`;
+  ov.onclick=e=>{if(e.target===ov) ov.remove();};
+  document.body.appendChild(ov);
+  document.getElementById('urakaClose').onclick=()=>ov.remove();
+}
+async function send(){
+  const text=$('input').value.trim(); if(!text||busy) return;
+  if(/^[!！]裏垢$/.test(text)){$('input').value='';showUraka();return;}
+  const room=cur(); const i=room.turns.length;
+  room.turns.push({user:text,origLen:text.length,ai:[],sel:0});
+  $('input').value=''; setBusy(true);
+  if(isMobile()) render();
+  try{ room.turns[i].ai.push(await generate(room,i,0)); }
+  catch(e){ room.turns.pop(); $('input').value=text; alert('生成に失敗: '+e.message); }
+  setBusy(false); save(); render();
+}
+async function reroll(i){
+  const room=cur(), t=room.turns[i];
+  if(t.ai.length>=MAX_REROLL){alert('候補は最大10件です。不要な候補を削除してください。');return;}
+  setBusy(true);
+  try{ t.ai.push(await generate(room,i,t.ai.length)); t.sel=t.ai.length-1; }
+  catch(e){ alert('生成に失敗: '+e.message); }
+  setBusy(false); save(); render();
+}
+function navCand(i,dir){const t=cur().turns[i];t.sel=Math.max(0,Math.min(t.ai.length-1,t.sel+dir));save();render();}
+function editTurn(i,which){
+  const t=cur().turns[i];
+  if(which==='user'){
+    const v=prompt('ユーザーの発言を編集（元の長さ+5字まで）',t.user); if(v===null) return;
+    if(v.length>t.origLen+5){alert('元の長さ+5字を超えています。分岐してから続けてください。');return;}
+    t.user=v;
+  }else{
+    const a=t.ai[t.sel]; const v=prompt('応答を編集（無料）',a.text); if(v===null) return; a.text=v;
+  }
+  save();render();
+}
+function deleteFrom(i){
+  if(!confirm('この発言以降をすべて削除します。元に戻せません。')) return;
+  cur().turns.splice(i); save(); render();
+}
+function forkAt(i){
+  const room=cur();
+  const copy={id:newRoom('').id,name:room.name+'（分岐）',turns:JSON.parse(JSON.stringify(room.turns.slice(0,i+1))),note:room.note};
+  store.list.push(copy); store.cur=copy.id; save(); render();
+}
+function showProfile(id){
+  const c=CAST.find(x=>x.id===id); if(!c) return;
+  $('profile').innerHTML=`<div class="prof"><b>${esc(c.name)}</b>${c.kana?'（'+esc(c.kana)+'）':''}<dl>
+   <dt>基本</dt><dd>${c.age}歳／${esc(c.role)}</dd>
+   <dt>体格・サイズ</dt><dd>身長${c.height}cm／体重${c.weight}kg／カップ数${esc(c.cup)}／3サイズ（B/W/H）：${esc(c.sizes)}</dd>
+   <dt>性的経験</dt><dd>${esc(c.sexual)}</dd>
+   <dt>外見</dt><dd>${esc(c.look)}</dd>
+   <dt>性格・話し方</dt><dd>${esc(c.personality)}</dd>
+   <dt>好きなもの</dt><dd>${esc(c.likes)}</dd>
+   <dt>嫌いなもの</dt><dd>${esc(c.dislikes)}</dd>
+   <dt>特技／趣味</dt><dd>${esc(c.skills)}／${esc(c.hobbies)}</dd>
+   <dt>対人関係</dt><dd>${esc(c.rel)}</dd>
+   <dt>背景</dt><dd>${esc(c.bg)}</dd></dl></div>`;
+}
+window.showProfile=showProfile;
+$('btnNew').onclick=()=>{const nm=prompt('新しい部屋の名前を入力してください','新しい部屋'); if(nm===null) return; const r=newRoom(nm.trim()||'新しい部屋');store.list.push(r);store.cur=r.id;save();render();};
+$('btnDeleteRoom').onclick=()=>{
+  const room=cur();
+  if(!room) return;
+  if(!confirm(`「${room.name}」を削除します。会話履歴もすべて削除されます。よろしいですか？`)) return;
+  store.list=store.list.filter(r=>r.id!==room.id);
+  if(store.list.length===0){
+    const replacement=newRoom('はじめての部屋');
+    store.list.push(replacement);
+    store.cur=replacement.id;
+  }else{
+    store.cur=store.list[0].id;
+  }
+  save();
+  render();
+};
+$('roomSel').onchange=e=>{store.cur=e.target.value;save();render();};
+$('btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(cur(),null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=cur().name+'.json'; a.click();
+};
+$('saveProfile').onclick=()=>{
+  const room=cur(); room.player={name:$('playerName').value.trim()||'あなた',affiliation:$('playerAffiliation').value.trim()||'未設定'};
+  save(); render();
+};
+$('send').onclick=send;
+$('input').addEventListener('keydown',e=>{if(e.ctrlKey&&e.key==='Enter') send();});
+$('note').addEventListener('change',e=>{cur().note=e.target.value;save();});
+function saveCfg(){localStorage.setItem('replica-provider',JSON.stringify({provider:$('provider').value,baseUrl:$('baseUrl').value,model:$('model').value}));}
+$('provider').addEventListener('change',()=>{
+  if($('provider').value==='gemini'){
+    if(!$('baseUrl').value.trim() || $('baseUrl').value.includes('api.example.com')) $('baseUrl').value='https://generativelanguage.googleapis.com/v1beta/openai';
+    if(!$('model').value.trim()) $('model').value='gemini-3.5-flash';
+    $('apiKey').placeholder='Gemini APIキー（この端末にだけ保存）';
+  }else if($('provider').value==='openai'){
+    $('apiKey').placeholder='APIキー（この端末にだけ保存）';
+  }
+  saveCfg();
+});
+['baseUrl','model'].forEach(id=>{$(id).addEventListener('change',saveCfg);});
+(function loadCfg(){
+  const c=JSON.parse(localStorage.getItem('replica-provider')||'null');
+  if(c){
+    $('provider').value=c.provider||'gemini';
+    $('baseUrl').value=c.baseUrl||($('provider').value==='gemini'?'https://generativelanguage.googleapis.com/v1beta/openai':'');
+    $('model').value=c.model||($('provider').value==='gemini'?'gemini-3.5-flash':'');
+  }
+})();
+
+// ---------- 挿絵ライブラリ（キャラ記号/場面番号 → 自分の画像） ----------
+const IMGKEY='replica-images-v2';
+const lib=()=>JSON.parse(localStorage.getItem(IMGKEY)||'{}');
+$('btnImg').onclick=()=>{
+  const key=$('imgKey').value; const f=$('imgFile').files[0];
+  if(!f){alert('画像を選んでください');return;}
+  if(f.size>1500000){alert('1.5MB以下の画像にしてください');return;}
+  const reader=new FileReader();
+  reader.onload=()=>{
+    const L=lib(); L[key]={name:f.name,dataUrl:reader.result};
+    try{localStorage.setItem(IMGKEY,JSON.stringify(L));}catch(e){alert('保存容量を超えました。不要な画像を削除してください。');return;}
+    $('imgFile').value=''; render();
+  };
+  reader.readAsDataURL(f);
+};
+window.delImg=k=>{const L=lib();delete L[k];localStorage.setItem(IMGKEY,JSON.stringify(L));render();};
+function aiBlock(a){
+  if(!a.pimgs) return `<div class="msg">${esc(a.text)}</div><div class="imgs">${imgHtml(a.imgs||[])}</div>`;
+  const ps=a.text.split(/\n\s*\n/);
+  return ps.map((p,k)=>{
+    const ks=(a.pimgs[k]||[]).slice();
+    if(k===ps.length-1) a.pimgs.slice(ps.length).forEach(x=>ks.push(...x));
+    return `<div class="msg">${esc(p)}</div>`+(ks.length?`<div class="imgs">${imgHtml(ks)}</div>`:'');
+  }).join('');
+}
+function imgHtml(keys){
+  const L=lib();
+  return keys.slice(0,MAX_IMG).map(k=>{
+    const remote=remoteImageUrl(k);
+    if(remote){
+      const fallback=L[k]?.dataUrl||'';
+      return `<figure class="fig"><img src="${remote}" alt="${esc(keyLabel(k))}" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.style.display='none';this.nextElementSibling.textContent='画像を取得できませんでした'}" data-fallback="${fallback}"><figcaption></figcaption></figure>`;
+    }
+    return L[k]
+      ?`<figure class="fig"><img src="${L[k].dataUrl}" alt="${esc(k)}"></figure>`
+      :`<span class="ph">外部画像コードなし／未登録: ${esc(keyLabel(k))}（${esc(k)}）</span>`;
+  }).join('');
+}
+
+function autoStats(room){
+  const out=Object.fromEntries(CAST.map(c=>[c.id,{orgasm:0,ejaculation:0}]));
+  const eventPatterns={orgasm:/絶頂|オーガズム|達する|イく(?=\W|$)/g,ejaculation:/射精|精液が(?:中に|入|注)|中に出す|受精を意識した性交/g};
+  for(const turn of room.turns||[]){const reply=turn.ai?.[turn.sel];if(!reply?.text)continue;const txt=reply.text;
+    for(const key of Object.keys(eventPatterns)){for(const m of txt.matchAll(eventPatterns[key])){const pos=m.index||0;let nearest=null,dist=Infinity;for(const c of CAST){let idx=txt.indexOf(c.name);while(idx!==-1){const d=Math.abs(idx-pos);if(d<dist){dist=d;nearest=c;}idx=txt.indexOf(c.name,idx+1);}}if(nearest&&dist<160)out[nearest.id][key]++;}}
+  }return out;
+}
+
+// ---------- 描画 ----------
+const isMobile=()=>matchMedia('(max-width:900px)').matches;
+let lastTurnCount=-1,lastRoomId=null,stickUntil=0;
+function render(){
+  const room=cur(); const d=derive(room); const L=lib();
+  $('roomSel').innerHTML=store.list.map(r=>`<option value="${r.id}" ${r.id===store.cur?'selected':''}>${esc(r.name)}</option>`).join('');
+  $('note').value=room.note||'';
+  $('playerName').value=room.player?.name||'あなた';
+  $('playerAffiliation').value=room.player?.affiliation||'未設定';
+  $('cast').innerHTML=CAST.map(c=>`<div class="row"><span><span class="name" onclick="showProfile('${c.id}')">${esc(c.name)}</span>（${c.age}歳・${esc(c.role)}）</span><span>${d.aff[c.id]} / ${relLabel(d.aff[c.id])}</span></div>`).join('');
+  $('males').innerHTML=MALES.map(m=>`<div>${esc(m)}</div>`).join('');
+  $('slots').innerHTML=(d.slots.length?d.slots.slice().reverse().map(s=>`<div class="slot"><b>#${s.no}</b> Timeframe: ${esc(s.timeframe)}<br>Events: ${esc(s.events)}<br>Relationships: ${esc(s.relationships)}<br><a href="#" onclick="dlSlot(${s.no});return false;">📄 ${esc(slotFileName(room,s))}</a></div>`).join(''):'<div class="muted">5ターンごとに要約されます</div>')+`<div class="muted">次の要約まで ${d.pending.length}/${SLOT_EVERY} ターン</div>`;
+  const last=room.turns.length?room.turns[room.turns.length-1].ai[room.turns[room.turns.length-1].sel]:null;
+  const dateObj=clockDate(room,room.turns.length);
+  const dayNames=['日','月','火','水','木','金','土'];
+  const dateTime=`${dateObj.getMonth()+1}月${dateObj.getDate()}日(${dayNames[dateObj.getDay()]}) ${String(dateObj.getHours()).padStart(2,'0')}:${String(dateObj.getMinutes()).padStart(2,'0')}`;
+  const presentNames=last?CAST.filter(c=>last.text.includes(c.name)).map(c=>c.name):[];
+  $('status').innerHTML=`<div class="slot"><b>🔄進行:${room.turns.length}ターン</b><br>⏰${esc(dateTime)}<br>📍${esc(placeAt(room,room.turns.length))}<br>🎓${esc(room.player?.name||'あなた')}：${esc(room.player?.affiliation||'未設定')}</div>`+
+    `<div class="slot"><b>関係・好感度</b><br>${CAST.map(c=>`${esc(c.name)}｜${esc(relLabel(d.aff[c.id]))}｜❤️${d.aff[c.id]}`).join('<br>')}</div>`+
+    `<div class="slot"><b>生理周期（個別設定・周期長は個人差あり）</b><br>${CAST.map(c=>{const x=cycleInfo(room,room.turns.length,c);return `${esc(c.name)}｜${x.day}/${x.length}日周期｜${x.stage}`;}).join('<br>')}</div>`+
+    `<div class="slot"><b>親密イベント統計（チャット内容から自動集計）</b><br>${CAST.map(c=>{const st=autoStats(room)[c.id];return `${esc(c.name)}｜絶頂:${st.orgasm}｜受けた回数:${st.ejaculation}`;}).join('<br>')}</div>`+
+    `<div class="slot"><b>👤現在一緒にいる人間</b><br>${presentNames.length?presentNames.map(esc).join('、'):'（特定できません）'}</div>`+
+    `<div class="slot"><b>📝場面説明</b><br>${last?esc(last.text):'（開始前）'}</div>`+
+    (last&&last.imgs&&last.imgs.length?`<div class="muted" style="margin-top:6px">直前の挿絵: ${last.imgs.map(k=>`<span class="tag">${esc(keyLabel(k))}</span>`).join('')}</div>`:'');
+  $('imgKey').innerHTML=allKeys().map(k=>`<option value="${k}">${esc(keyLabel(k))}（${k}）${L[k]?' ✔':''}</option>`).join('');
+  $('coverage').textContent=`登録済み ${Object.keys(L).length} / ${allKeys().length} 組み合わせ（未登録は番号だけ表示）`;
+  $('imgList').innerHTML=Object.keys(L).map(k=>`<div class="libitem"><span><img class="thumb" src="${L[k].dataUrl}"> ${esc(k)}<br><span class="muted">${esc(keyLabel(k))}</span></span><button onclick="delImg('${k}')">削除</button></div>`).join('');
+  $('sceneTable').innerHTML='外部画像：女性 A〜G・O（各01〜143）／男性 H〜N（各01〜25）。<br>人物コード: '+Object.entries(IMAGE_CHARACTERS).map(([k,v])=>`${k}=${v}`).join('、')+'<br>場面コード: '+SCENES.map(s=>`${s.c}=${s.l}`).join('、');
+  const keepTop=$('log').scrollTop;
+  const logEl=$('log');
+  const stick=isMobile()&&(lastRoomId!==room.id||room.turns.length>lastTurnCount||logEl.scrollHeight-logEl.scrollTop-logEl.clientHeight<120);
+  lastRoomId=room.id; lastTurnCount=room.turns.length;
+  $('log').innerHTML=room.turns.map((t,i)=>{
+    const a=t.ai[t.sel];
+    const nav=t.ai.length>1?`<button onclick="navCand(${i},-1)">&lt;</button> ${t.sel+1}/${t.ai.length} <button onclick="navCand(${i},1)">&gt;</button>`:'';
+    return `<div class="turn">
+      <div class="msg user">${esc(t.user)}</div>
+      ${a?aiBlock(a):''}
+      ${(!a&&busy&&isMobile()&&i===room.turns.length-1)?'<div class="msg typing">…</div>':`<div class="tools">${nav}
+        <button onclick="reroll(${i})">リロール</button>
+        <button onclick="editTurn(${i},'ai')">応答を編集</button>
+        <button onclick="editTurn(${i},'user')">発言を編集</button>
+        <button onclick="forkAt(${i})">ここで分岐</button>
+        <button onclick="deleteFrom(${i})">ここから削除</button>
+      </div>`}</div>`;
+  }).join('')||'<div class="muted">まだ会話がありません。下の入力欄から始めてください。</div>';
+  if(stick){logEl.scrollTop=logEl.scrollHeight;stickUntil=Date.now()+4000;}else{$('log').scrollTop=keepTop;}
+  setBusy(busy);
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+render();
+
+// ---------- APIキーの保存（この端末のブラウザ内のみ） ----------
+(function(){
+  try{$('apiKey').value=localStorage.getItem('replica-apikey')||'';}catch(e){}
+  $('apiKey').addEventListener('change',()=>{try{localStorage.setItem('replica-apikey',$('apiKey').value.trim());}catch(e){}});
+})();
+// ---------- 全データのバックアップ／復元（追加機能） ----------
+$('btnBackup').onclick=()=>{
+  const o={};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k.startsWith('replica-')&&k!=='replica-apikey') o[k]=localStorage.getItem(k);}
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));
+  a.download=`backup_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}.json`;
+  a.click();
+};
+$('btnRestore').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const o=JSON.parse(r.result);
+      const ks=Object.keys(o).filter(k=>k.startsWith('replica-')&&k!=='replica-apikey');
+      if(!ks.includes('replica-rooms-v1')) throw new Error('会話データ(replica-rooms-v1)が見つかりません');
+      if(!confirm('この端末の今のデータを、バックアップの内容で置き換えます。よろしいですか？')) return;
+      ks.forEach(k=>localStorage.setItem(k,o[k]));
+      alert('復元しました。再読み込みします。');
+      location.reload();
+    }catch(err){alert('復元に失敗: '+err.message);}
+    $('restoreFile').value='';
+  };
+  r.readAsText(f);
+};
+
+// ---------- スマホUI（ドロワー・入力欄の自動伸縮・キーボード対応） ----------
+(function(){
+  const b=document.body, mobile=()=>matchMedia('(max-width:900px)').matches;
+  const close=()=>b.classList.remove('drawer-left','drawer-right');
+  const toggle=c=>{const o=b.classList.contains(c);close();if(!o)b.classList.add(c);};
+  $('btnMenu').onclick=()=>toggle('drawer-left');
+  $('btnSet').onclick=()=>toggle('drawer-right');
+  $('drawerBg').onclick=close;
+  const inp=$('input');
+  if(mobile()) inp.placeholder='「」で台詞、（）で行動';
+  $('log').addEventListener('load',()=>{if(Date.now()<stickUntil)$('log').scrollTop=$('log').scrollHeight;},true);
+  const fit=()=>{if(!mobile()){inp.style.height='';return;}inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px';};
+  inp.addEventListener('input',fit);
+  inp.addEventListener('keydown',()=>setTimeout(fit,50));
+  $('send').addEventListener('click',()=>setTimeout(fit,80));
+  window.addEventListener('resize',()=>{fit();if(!mobile())close();});
+  if(window.visualViewport){
+    const vv=window.visualViewport;
+    const sync=()=>{b.style.height=mobile()?vv.height+'px':'';if(mobile())window.scrollTo(0,0);};
+    vv.addEventListener('resize',sync); vv.addEventListener('scroll',sync); sync();
+  }
+})();
+</script>
+</body>
+</html>
